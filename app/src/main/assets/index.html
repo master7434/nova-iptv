@@ -126,4 +126,24 @@ $('back').onclick=render;
 $('refresh').onclick=()=>{delete cache[tab];load(tab)};
 try{const c=JSON.parse(localStorage.getItem('nova_creds'));if(c){$('server').value=c.server;$('user').value=c.user;$('pass').value=c.pass}}catch(e){}
 </script>
+<script id="tv-remote">
+document.addEventListener('keydown',function(e){
+  var d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(!d)return;
+  var a=document.activeElement;
+  if(a.tagName==='INPUT'&&d[0])return;
+  var all=[].slice.call(document.querySelectorAll('input,button,select,.item')).filter(function(x){return x.offsetParent&&!x.disabled});
+  var r=a.getBoundingClientRect(),best=null,score=1e9;
+  if(all.indexOf(a)<0)best=all[0];
+  else all.forEach(function(x){
+    var q=x.getBoundingClientRect();
+    var dx=(q.left+q.right-r.left-r.right)/2,dy=(q.top+q.bottom-r.top-r.bottom)/2;
+    var main=dx*d[0]+dy*d[1],side=Math.abs(dx*d[1])+Math.abs(dy*d[0]);
+    if(x!==a&&main>5&&main+side*3<score){score=main+side*3;best=x}
+  });
+  e.preventDefault();
+  if(best){best.focus();best.scrollIntoView({block:'nearest'})}
+});
+document.getElementById('server').focus();
+</script>
 </body></html>
