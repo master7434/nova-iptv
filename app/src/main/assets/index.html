@@ -1,149 +1,763 @@
+
 <!DOCTYPE html>
-<html lang="pa"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>NOVA IPTV</title>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17181f">
+<title>NOVA HD Player</title>
+
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#0a0e1a;color:#fff;font-family:Roboto,sans-serif;padding:20px}
-h1{color:#00d4ff;text-align:center;margin-bottom:16px;font-size:24px}
-.panel{max-width:900px;margin:0 auto 20px;background:#141a2a;padding:20px;border-radius:12px}
-input,button,select{font-size:16px;padding:12px 16px;border-radius:8px;border:1px solid #2a3348;background:#0a0e1a;color:#fff;width:100%;margin-bottom:12px}
-button{background:#00d4ff;color:#0a0e1a;font-weight:bold}
-button:disabled{opacity:.5}
-input:focus,button:focus,select:focus{outline:2px solid #fff}
-.row{display:flex;gap:12px}
-.tab{background:#1a2233;color:#fff}.tab.on{background:#00d4ff;color:#0a0e1a}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-.item{background:#1a2233;padding:12px;border-radius:8px;text-align:center;word-break:break-word}
-.item:focus,.item:hover{background:#00d4ff;color:#0a0e1a}
-#status{text-align:center;font-size:14px}.hidden{display:none!important}
-</style></head><body>
-<h1>NOVA IPTV</h1>
-<div class="panel">
-<input id="server" placeholder="Server URL: http://host:port">
-<div class="row"><input id="user" placeholder="Username"><input id="pass" type="password" placeholder="Password"></div>
-<button id="connect">Connect &amp; Load</button>
-<div id="status"></div>
+:root {
+ --bg:#17181f;
+ --panel:#30313a;
+ --accent:#f5df24;
+ --text:#fff;
+ --muted:#aaa;
+ --scale:1;
+}
+*{box-sizing:border-box}
+body {
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:Arial,sans-serif;
+ font-size:calc(15px * var(--scale));
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+header {
+ background:#101116;padding:16px;
+ display:flex;align-items:center;justify-content:space-between;
+ position:sticky;top:0;z-index:5;
+}
+.logo{font-size:27px;font-weight:900}
+.logo span{color:var(--accent)}
+.icons{display:flex;gap:12px}
+.icons button{background:none;color:white;border:0;font-size:23px}
+.server {
+ background:#496d78;padding:14px;
+}
+.stars{color:#ffd447;font-size:23px}
+.expiry{font-size:12px;margin-top:6px}
+.tabs{display:flex;background:#20212a}
+.tabs button {
+ flex:1;padding:17px 5px;border:0;
+ background:none;color:#aaa;font-weight:bold;
+}
+.tabs button.active {
+ background:#34353e;color:var(--accent);
+}
+.toolbar {
+ display:flex;gap:8px;padding:12px;
+ background:#22232c;
+}
+input,select {
+ background:#343640;color:white;
+ border:1px solid #555;padding:11px;
+ border-radius:8px;min-width:0;
+}
+#search{flex:1;width:50%}
+.layout{display:flex;min-height:70vh}
+.sidebar {
+ width:220px;flex-shrink:0;background:#20212a;
+ padding:10px;
+}
+.category {
+ display:block;width:100%;text-align:left;
+ padding:13px 10px;border:0;
+ background:none;color:white;border-radius:7px;
+}
+.category.active{background:#383944;color:var(--accent)}
+.content{padding:14px;flex:1;min-width:0}
+.heading{display:flex;justify-content:space-between}
+.cards {
+ display:grid;
+ grid-template-columns:repeat(auto-fill,minmax(135px,1fr));
+ gap:13px;margin-top:15px;
+}
+.card {
+ background:var(--panel);border-radius:11px;
+ overflow:hidden;cursor:pointer;
+}
+.poster {
+ width:100%;aspect-ratio:2/3;object-fit:cover;
+ background:#383944;display:block;
+}
+.poster-fallback {
+ aspect-ratio:2/3;display:grid;
+ place-items:center;font-size:35px;color:var(--accent);
+ background:#343540;
+}
+.card p{padding:0 9px;font-size:13px}
+.meta{color:var(--muted);font-size:11px!important}
+.list{display:flex;flex-direction:column}
+.list .card{display:flex;align-items:center}
+.list .poster,.list .poster-fallback {
+ width:75px;height:90px;aspect-ratio:auto;
+}
+.status{padding:12px;color:var(--muted);font-size:12px}
+.overlay {
+ display:none;position:fixed;inset:0;z-index:20;
+ background:#000c;align-items:center;justify-content:center;
+ padding:14px;
+}
+.overlay.show{display:flex}
+.modal {
+ background:#292a34;border:1px solid #555;
+ border-radius:18px;padding:22px;
+ width:min(600px,100%);max-height:90vh;overflow:auto;
+}
+.modal h2{margin-top:0}
+.field{margin:14px 0}
+.field label{display:block;margin-bottom:7px;color:#ddd}
+.field input,.field select{width:100%}
+.primary {
+ background:var(--accent);color:#171717;
+ border:0;padding:14px;border-radius:10px;
+ font-weight:bold;
+}
+.secondary {
+ background:#41434e;color:white;
+ border:0;padding:11px;border-radius:9px;
+}
+.full{width:100%}
+.close{float:right;background:none;border:0;color:white;font-size:24px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.small{font-size:12px;color:var(--muted)}
+video{width:100%;background:black;max-height:65vh}
+.detail{display:grid;grid-template-columns:110px 1fr;gap:14px}
+.detail img{width:100%;border-radius:8px}
+.episode{padding:10px;background:#393b45;margin:8px 0;display:flex;justify-content:space-between;gap:8px}
+@media(max-width:650px){
+ .layout{display:block}
+ .sidebar{width:100%;display:flex;overflow:auto;max-height:125px}
+ .category{white-space:nowrap;width:auto}
+ .content{padding:10px}
+ .cards{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:9px}
+ .logo{font-size:21px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">NOVA<span>▶</span></div>
+ <div class="icons">
+  <button onclick="search.focus()">⌕</button>
+  <button onclick="toggleView()">▦</button>
+  <button onclick="account()">▤</button>
+  <button onclick="settings()">⚙</button>
+ </div>
+</header>
+
+<div class="server">
+ <div class="stars">★ ★ ★ ★ ✦ ★ ★ ✦ ★ ★ ✦ ★</div>
+ <div id="serverLabel">Not Connected</div>
+ <div class="expiry" id="expiry">Account expiry: —</div>
+ <button class="secondary" onclick="openModal('login')">⌄ Connection</button>
 </div>
-<div class="panel hidden" id="content">
-<div class="row">
-<button class="tab on" data-t="live">Live TV</button>
-<button class="tab" data-t="movie">Movies</button>
-<button class="tab" data-t="series">Series</button>
+
+<nav class="tabs">
+ <button class="active" onclick="changeTab('live',this)">Channels</button>
+ <button onclick="changeTab('movies',this)">Movies</button>
+ <button onclick="changeTab('series',this)">Series</button>
+</nav>
+
+<div class="toolbar">
+ <select id="sort" onchange="render()">
+  <option value="az">A-Z</option>
+  <option value="za">Z-A</option>
+ </select>
+ <input id="search" placeholder="Search channels / movies..." oninput="render()">
+ <button class="secondary" onclick="loadData()">↻</button>
 </div>
-<div class="row"><select id="cat"></select><button id="refresh">Refresh</button></div>
-<button id="back" class="hidden">← Series list</button>
-<div id="list" class="grid"></div>
+
+<div class="layout">
+ <aside class="sidebar" id="categories">
+  <button class="category active">All Categories</button>
+ </aside>
+ <main class="content">
+  <div class="heading">
+   <h3 id="heading">Channels</h3>
+   <span id="count">0</span>
+  </div>
+  <div class="cards" id="cards">
+   <p>Connect your authorized account to load content.</p>
+  </div>
+  <div class="status" id="status">Ready</div>
+ </main>
 </div>
+
+<!-- LOGIN -->
+<div class="overlay show" id="login">
+ <div class="modal">
+  <button class="close" onclick="closeModal('login')">×</button>
+  <h2>Connect Account</h2>
+  <p class="small">Enter Xtream Codes details supplied by your IPTV provider.</p>
+
+  <div class="field">
+   <label>Server URL</label>
+   <input id="server" placeholder="http://server:8080">
+  </div>
+  <div class="field">
+   <label>Username</label>
+   <input id="username" autocomplete="username">
+  </div>
+  <div class="field">
+   <label>Password</label>
+   <input id="password" type="password" autocomplete="current-password">
+  </div>
+  <label><input type="checkbox" id="remember"> Remember account</label>
+  <br><br>
+  <button class="primary full" onclick="connect()">CONNECT</button>
+  <p class="small" id="loginError"></p>
+ </div>
+</div>
+
+<!-- ACCOUNT -->
+<div class="overlay" id="accountModal">
+ <div class="modal">
+  <button class="close" onclick="closeModal('accountModal')">×</button>
+  <h2>Account Details</h2>
+  <div id="accountInfo"></div>
+  <button class="primary full" onclick="closeModal('accountModal');openModal('login')">EDIT CONNECTION</button>
+ </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="overlay" id="settingsModal">
+ <div class="modal">
+  <button class="close" onclick="closeModal('settingsModal')">×</button>
+  <h2>Appearance Settings</h2>
+
+  <div class="field">
+   <label>Theme</label>
+   <select id="theme" onchange="changeTheme()">
+    <option value="dark">NOVA Dark</option>
+    <option value="blue">Midnight Blue</option>
+    <option value="purple">Purple Neon</option>
+    <option value="light">Light</option>
+   </select>
+  </div>
+  <div class="field">
+   <label>Accent Color</label>
+   <input type="color" id="accent" value="#f5df24" onchange="changeAccent()">
+  </div>
+  <div class="field">
+   <label>Player Size</label>
+   <input type="range" min="75" max="130" value="100" id="size"
+    oninput="document.documentElement.style.setProperty('--scale',this.value/100)">
+  </div>
+  <div class="field">
+   <label>Thumbnail Size</label>
+   <select id="thumb" onchange="changeThumb()">
+    <option value="135">Normal</option>
+    <option value="105">Small</option>
+    <option value="180">Large</option>
+   </select>
+  </div>
+  <button class="primary full" onclick="saveSettings()">SAVE SETTINGS</button>
+ </div>
+</div>
+
+<!-- MOVIE DETAILS -->
+<div class="overlay" id="detailModal">
+ <div class="modal">
+  <button class="close" onclick="closeModal('detailModal')">×</button>
+  <h2 id="detailTitle">Details</h2>
+  <div id="detailBody"></div>
+ </div>
+</div>
+
 <script>
-const $=id=>document.getElementById(id), pending=new Map(), cache={};
-const actions={live:['get_live_categories','get_live_streams'],movie:['get_vod_categories','get_vod_streams'],series:['get_series_categories','get_series']};
-let seq=0, tab='live', creds={};
-window.__novaApiResponse=(id,r)=>{
-  const p=pending.get(id); if(!p)return; pending.delete(id);
-  if(!r.ok)return p.reject(new Error(r.error));
-  try{p.resolve(JSON.parse(r.data))}catch(e){p.reject(new Error('Invalid JSON: '+(r.data.slice(0,120)||'EMPTY')))}
+const $=id=>document.getElementById(id);
+
+let state={
+ server:'',username:'',password:'',
+ type:'live',items:[],categories:[],
+ category:'',account:null,connected:false,
+ view:'grid'
 };
-function api(action,extra){
-  let url=creds.server+'/player_api.php?username='+encodeURIComponent(creds.user)+'&password='+encodeURIComponent(creds.pass);
-  if(action)url+='&action='+action;
-  url+=extra||'';
-  return new Promise((resolve,reject)=>{
-    const id=String(++seq); pending.set(id,{resolve,reject});
-    setTimeout(()=>{if(pending.delete(id))reject(new Error('Timeout'))},60000);
-    AndroidBridge.fetchApi(url,id);
-  });
+
+const search=$('search');
+
+function openModal(id){$(id).classList.add('show')}
+function closeModal(id){$(id).classList.remove('show')}
+
+function cleanServer(s){
+ s=s.trim().replace(/\/+$/,'');
+ if(!/^https?:\/\//i.test(s))
+  throw Error('Server URL must start with http:// or https://');
+ new URL(s);
+ return s;
 }
-function play(kind,id,ext,name){
-  AndroidBridge.openPlayer(creds.server+'/'+kind+'/'+encodeURIComponent(creds.user)+'/'+encodeURIComponent(creds.pass)+'/'+id+'.'+ext, name);
+
+function expiryDate(value){
+ if(value===undefined||value===null||value===''||value==='0')
+  return 'Not supplied / Unlimited';
+
+ let n=Number(value);
+ if(!Number.isFinite(n))return 'Unknown';
+
+ if(n<1e12)n*=1000;
+
+ let d=new Date(n);
+ if(isNaN(d.getTime()))return 'Invalid date';
+
+ return d.toLocaleString(undefined,{
+  year:'numeric',month:'long',day:'2-digit',
+  hour:'2-digit',minute:'2-digit'
+ });
 }
-function item(name,action){
-  const d=document.createElement('div');
-  d.className='item'; d.tabIndex=0; d.textContent=name;
-  d.onclick=action; d.onkeydown=e=>{if(e.key==='Enter')action()};
-  $('list').appendChild(d);
+
+function apiURL(extra=''){
+ let q=new URLSearchParams({
+  username:state.username,
+  password:state.password
+ });
+ if(extra){
+  new URLSearchParams(extra).forEach((v,k)=>q.set(k,v));
+ }
+ return state.server+'/player_api.php?'+q.toString();
 }
+
+/* Browser API. A normal browser may be blocked by provider CORS.
+   For APK use a secure native Android WebView bridge. */
+async function api(extra=''){
+ let r=await fetch(apiURL(extra));
+ if(!r.ok)throw Error('HTTP '+r.status);
+ let data=await r.json();
+
+ if(data.user_info && Number(data.user_info.auth)===0)
+  throw Error('Invalid username or password');
+
+ return data;
+}
+
+async function connect(){
+ try{
+  state.server=cleanServer($('server').value);
+  state.username=$('username').value.trim();
+  state.password=$('password').value;
+
+  if(!state.username||!state.password)
+   throw Error('Enter username and password');
+
+  $('loginError').textContent='Connecting...';
+
+  let data=await api();
+
+  if(!data.user_info)throw Error('Invalid provider response');
+
+  state.account=data.user_info;
+  state.connected=true;
+
+  if($('remember').checked){
+   localStorage.setItem('novaLogin',JSON.stringify({
+    server:state.server,username:state.username,
+    password:state.password
+   }));
+  }
+
+  $('serverLabel').textContent=state.server;
+  $('expiry').textContent='Account expiry: '+
+   expiryDate(data.user_info.exp_date);
+
+  closeModal('login');
+  $('loginError').textContent='';
+  await loadData();
+
+ }catch(e){
+  $('loginError').textContent='Connection failed: '+e.message;
+ }
+}
+
+function config(){
+ return {
+  live:['get_live_categories','get_live_streams','Channels'],
+  movies:['get_vod_categories','get_vod_streams','Movies'],
+  series:['get_series_categories','get_series','Series']
+ }[state.type];
+}
+
+async function loadData(){
+ if(!state.connected)return;
+
+ try{
+  $('status').textContent='Loading categories...';
+
+  let cfg=config();
+  state.categories=await api('action='+cfg[0]);
+
+  if(!Array.isArray(state.categories))state.categories=[];
+
+  renderCategories();
+  await loadItems();
+
+ }catch(e){
+  $('status').textContent='Error: '+e.message;
+ }
+}
+
+async function loadItems(){
+ let cfg=config();
+ try{
+  let extra='action='+cfg[1];
+  if(state.category)
+   extra+='&category_id='+encodeURIComponent(state.category);
+
+  let data=await api(extra);
+  state.items=Array.isArray(data)?data:[];
+  render();
+
+  $('status').textContent='Loaded '+state.items.length+' items';
+
+ }catch(e){
+  $('status').textContent='Loading error: '+e.message;
+ }
+}
+
+function renderCategories(){
+ let root=$('categories');
+ root.innerHTML='';
+
+ let all=document.createElement('button');
+ all.className='category'+(!state.category?' active':'');
+ all.textContent='All Categories';
+ all.onclick=()=>{
+  state.category='';
+  renderCategories();
+  loadItems();
+ };
+ root.append(all);
+
+ state.categories.forEach(c=>{
+  let b=document.createElement('button');
+  b.className='category'+
+   (state.category==c.category_id?' active':'');
+  b.textContent=c.category_name;
+  b.onclick=()=>{
+   state.category=String(c.category_id);
+   renderCategories();
+   loadItems();
+  };
+  root.append(b);
+ });
+}
+
+function nameOf(x){return x.name||x.title||'Untitled'}
+function imageOf(x){
+ return x.stream_icon||x.cover||x.movie_image||'';
+}
+
 function render(){
-  const data=cache[tab], cat=$('cat').value;
-  $('list').textContent=''; $('back').classList.add('hidden');
-  if(!data)return;
-  data.items.filter(s=>cat==='all'||String(s.category_id)===cat).forEach(s=>{
-    const name=s.name||'No name';
-    item(name,()=>{
-      if(tab==='live')play('live',s.stream_id,'ts',name);
-      else if(tab==='movie')play('movie',s.stream_id,s.container_extension||'mp4',name);
-      else openSeries(s.series_id);
-    });
+ let root=$('cards');
+ root.innerHTML='';
+ root.className='cards '+(state.view==='list'?'list':'');
+
+ let q=search.value.toLowerCase();
+ let arr=state.items.filter(x=>nameOf(x).toLowerCase().includes(q));
+
+ arr.sort((a,b)=>{
+  let c=nameOf(a).localeCompare(nameOf(b));
+  return $('sort').value==='za'?-c:c;
+ });
+
+ $('count').textContent=arr.length+' Items';
+
+ if(!arr.length){
+  root.textContent='No content available';
+  return;
+ }
+
+ arr.forEach(item=>{
+  let card=document.createElement('div');
+  card.className='card';
+
+  let img=imageOf(item);
+
+  if(img){
+   let image=document.createElement('img');
+   image.className='poster';
+   image.src=img;
+   image.alt=nameOf(item);
+   image.loading='lazy';
+   image.onerror=()=>{
+    let f=document.createElement('div');
+    f.className='poster-fallback';
+    f.textContent='▶';
+    image.replaceWith(f);
+   };
+   card.append(image);
+  }else{
+   let f=document.createElement('div');
+   f.className='poster-fallback';
+   f.textContent=state.type==='live'?'📺':'▶';
+   card.append(f);
+  }
+
+  let p=document.createElement('p');
+  p.textContent=nameOf(item);
+  card.append(p);
+
+  let meta=document.createElement('p');
+  meta.className='meta';
+  meta.textContent=state.type.toUpperCase();
+  card.append(meta);
+
+  card.onclick=()=>openItem(item);
+  root.append(card);
+ });
+}
+
+function streamURL(item){
+ let id=item.stream_id??item.series_id;
+ if(id===undefined)throw Error('Missing stream ID');
+
+ let kind=state.type==='live'?'live':
+  state.type==='movies'?'movie':'series';
+
+ let ext=state.type==='live'?'ts':
+  item.container_extension||'mp4';
+
+ return state.server+'/'+kind+'/'+
+  encodeURIComponent(state.username)+'/'+
+  encodeURIComponent(state.password)+'/'+
+  id+'.'+ext;
+}
+
+function openItem(item){
+ if(state.type==='series'){
+  showSeries(item);
+  return;
+ }
+
+ let url;
+ try{url=streamURL(item)}
+ catch(e){alert(e.message);return}
+
+ $('detailTitle').textContent=nameOf(item);
+ $('detailBody').innerHTML='';
+
+ let img=imageOf(item);
+ let box=document.createElement('div');
+ box.className='detail';
+
+ if(img){
+  let image=document.createElement('img');
+  image.src=img;
+  image.alt=nameOf(item);
+  box.append(image);
+ }
+
+ let info=document.createElement('div');
+ let p=document.createElement('p');
+ p.textContent=item.plot||'Select play to start playback';
+
+ let play=document.createElement('button');
+ play.className='primary';
+ play.textContent='▶ PLAY';
+ play.onclick=()=>playStream(url);
+
+ let download=document.createElement('a');
+ download.className='secondary';
+ download.href=url;
+ download.target='_blank';
+ download.rel='noopener';
+ download.textContent='OPEN STREAM';
+
+ info.append(p,play,download);
+ box.append(info);
+
+ $('detailBody').append(box);
+ openModal('detailModal');
+}
+
+function playStream(url){
+ let video=document.createElement('video');
+ video.controls=true;
+ video.autoplay=true;
+ video.playsInline=true;
+ video.src=url;
+ video.style.width='100%';
+
+ $('detailBody').append(video);
+ video.play().catch(()=>{});
+}
+
+async function showSeries(item){
+ openModal('detailModal');
+ $('detailTitle').textContent=nameOf(item);
+ $('detailBody').textContent='Loading episodes...';
+
+ try{
+  let data=await api('action=get_series_info&series_id='+item.series_id);
+  $('detailBody').innerHTML='';
+
+  let seasons=data.episodes||{};
+
+  Object.keys(seasons).forEach(season=>{
+   let h=document.createElement('h3');
+   h.textContent='Season '+season;
+   $('detailBody').append(h);
+
+   seasons[season].forEach(ep=>{
+    let row=document.createElement('div');
+    row.className='episode';
+
+    let title=document.createElement('span');
+    title.textContent=ep.title||ep.name;
+
+    let btn=document.createElement('button');
+    btn.className='primary';
+    btn.textContent='PLAY';
+    btn.onclick=()=>{
+     let url=state.server+'/series/'+
+      encodeURIComponent(state.username)+'/'+
+      encodeURIComponent(state.password)+'/'+
+      ep.id+'.'+(ep.container_extension||'mp4');
+     playStream(url);
+    };
+
+    row.append(title,btn);
+    $('detailBody').append(row);
+   });
   });
+
+ }catch(e){
+  $('detailBody').textContent=e.message;
+ }
 }
-async function openSeries(id){
-  $('status').textContent='Loading episodes...';
-  try{
-    const info=await api('get_series_info','&series_id='+id);
-    if(tab!=='series')return;
-    $('list').textContent=''; $('back').classList.remove('hidden');
-    Object.values(info.episodes||{}).forEach(season=>season.forEach(e=>{
-      const name='S'+e.season+' E'+e.episode_num+' - '+(e.title||'');
-      item(name,()=>play('series',e.id,e.container_extension||'mp4',name));
-    }));
-    $('status').textContent='';
-  }catch(e){$('status').textContent='Error: '+e.message}
+
+function changeTab(type,button){
+ state.type=type;
+ state.category='';
+ document.querySelectorAll('.tabs button')
+  .forEach(b=>b.classList.remove('active'));
+ button.classList.add('active');
+
+ $('heading').textContent=config()[2];
+ loadData();
 }
-async function load(t){
-  tab=t;
-  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  $('list').textContent=''; $('cat').textContent=''; $('back').classList.add('hidden');
-  try{
-    if(!cache[t]){
-      $('status').textContent='Loading...';
-      const cats=await api(actions[t][0]), items=await api(actions[t][1]);
-      cache[t]={cats:Array.isArray(cats)?cats:[],items:Array.isArray(items)?items:[]};
-    }
-    if(tab!==t)return;
-    $('cat').textContent='';
-    $('cat').add(new Option('All Categories ('+cache[t].items.length+')','all'));
-    cache[t].cats.forEach(c=>$('cat').add(new Option(c.category_name,c.category_id)));
-    render(); $('status').textContent='Loaded '+cache[t].items.length+' ✓';
-  }catch(e){$('status').textContent='Error: '+e.message}
+
+function toggleView(){
+ state.view=state.view==='grid'?'list':'grid';
+ render();
 }
-$('connect').onclick=async()=>{
-  creds={server:$('server').value.trim().replace(/\/+$/,''),user:$('user').value.trim(),pass:$('pass').value.trim()};
-  if(!/^https?:\/\//i.test(creds.server)||!creds.user||!creds.pass){$('status').textContent='ਸਾਰੇ ਖੇਤਰ ਸਹੀ ਭਰੋ (URL http:// ਨਾਲ)';return}
-  try{localStorage.setItem('nova_creds',JSON.stringify(creds))}catch(e){}
-  $('connect').disabled=true; $('status').textContent='Connecting...';
-  try{
-    const auth=await api('');
-    const st=auth.user_info&&auth.user_info.status;
-    if(st!=='Active'&&st!=='Trial')throw new Error('Account status: '+st);
-    Object.keys(cache).forEach(k=>delete cache[k]);
-    $('content').classList.remove('hidden');
-    await load('live');
-  }catch(e){$('status').textContent='Error: '+e.message}
-  $('connect').disabled=false;
-};
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>load(b.dataset.t));
-$('cat').onchange=render;
-$('back').onclick=render;
-$('refresh').onclick=()=>{delete cache[tab];load(tab)};
-try{const c=JSON.parse(localStorage.getItem('nova_creds'));if(c){$('server').value=c.server;$('user').value=c.user;$('pass').value=c.pass}}catch(e){}
-</script>
-<script id="tv-remote">
-document.addEventListener('keydown',function(e){
-  var d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
-  if(!d)return;
-  var a=document.activeElement;
-  if(a.tagName==='INPUT'&&d[0])return;
-  var all=[].slice.call(document.querySelectorAll('input,button,select,.item')).filter(function(x){return x.offsetParent&&!x.disabled});
-  var r=a.getBoundingClientRect(),best=null,score=1e9;
-  if(all.indexOf(a)<0)best=all[0];
-  else all.forEach(function(x){
-    var q=x.getBoundingClientRect();
-    var dx=(q.left+q.right-r.left-r.right)/2,dy=(q.top+q.bottom-r.top-r.bottom)/2;
-    var main=dx*d[0]+dy*d[1],side=Math.abs(dx*d[1])+Math.abs(dy*d[0]);
-    if(x!==a&&main>5&&main+side*3<score){score=main+side*3;best=x}
-  });
-  e.preventDefault();
-  if(best){best.focus();best.scrollIntoView({block:'nearest'})}
+
+function account(){
+ let u=state.account||{};
+ let expiry=expiryDate(u.exp_date);
+
+ $('accountInfo').innerHTML='';
+ [
+  ['Server',state.server],
+  ['Username',state.username],
+  ['Status',state.connected?'Active':'Not connected'],
+  ['Expiry date',expiry],
+  ['Active connections',u.active_cons||'Not supplied'],
+  ['Maximum connections',u.max_connections||'Not supplied']
+ ].forEach(([k,v])=>{
+  let p=document.createElement('p');
+  p.textContent=k+': '+v;
+  $('accountInfo').append(p);
+ });
+ openModal('accountModal');
+}
+
+function settings(){openModal('settingsModal')}
+
+function changeTheme(){
+ let themes={
+  dark:['#17181f','#30313a','#fff'],
+  blue:['#101c2d','#203651','#fff'],
+  purple:['#1c102c','#38234f','#fff'],
+  light:['#eeeef3','#fff','#20212a']
+ };
+ let t=themes[$('theme').value];
+ document.documentElement.style.setProperty('--bg',t[0]);
+ document.documentElement.style.setProperty('--panel',t[1]);
+ document.documentElement.style.setProperty('--text',t[2]);
+}
+
+function changeAccent(){
+ document.documentElement.style.setProperty('--accent',$('accent').value);
+}
+
+function changeThumb(){
+ $('cards').style.gridTemplateColumns=
+ 'repeat(auto-fill,minmax('+$('thumb').value+'px,1fr))';
+}
+
+function saveSettings(){
+ let s={
+  theme:$('theme').value,
+  accent:$('accent').value,
+  size:$('size').value,
+  thumb:$('thumb').value
+ };
+ localStorage.setItem('novaSettings',JSON.stringify(s));
+ closeModal('settingsModal');
+}
+
+function loadSaved(){
+ try{
+  let c=JSON.parse(localStorage.getItem('novaLogin')||'null');
+  if(c){
+   $('server').value=c.server||'';
+   $('username').value=c.username||'';
+   $('password').value=c.password||'';
+   $('remember').checked=true;
+  }
+
+  let s=JSON.parse(localStorage.getItem('novaSettings')||'null');
+  if(s){
+   $('theme').value=s.theme||'dark';
+   $('accent').value=s.accent||'#f5df24';
+   $('size').value=s.size||100;
+   $('thumb').value=s.thumb||135;
+   document.documentElement.style.setProperty('--scale',s.size/100);
+   changeTheme();changeAccent();changeThumb();
+  }
+ }catch(e){}
+}
+
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')
+  document.querySelectorAll('.overlay')
+   .forEach(x=>x.classList.remove('show'));
 });
-document.getElementById('server').focus();
+
+loadSaved();
 </script>
-</body></html>
+<style>
+:focus{outline:3px solid var(--accent)!important;outline-offset:-3px}
+.in-app a.secondary{display:none}
+</style>
+<script>
+(function(){
+ const app=!!window.AndroidBridge;
+ if(app){
+  document.body.classList.add('in-app');
+  const pending=new Map(); let seq=0;
+  window.__novaApiResponse=(id,r)=>{
+   const p=pending.get(id); if(!p)return; pending.delete(id);
+   if(!r.ok)return p.reject(Error(r.error));
+   try{p.resolve(JSON.parse(r.data))}
+   catch(e){p.reject(Error('Server did not send channel data. Check URL and port.'))}
+  };
+  api=async function(extra=''){
+   const data=await new Promise((resolve,reject)=>{
+    const id=String(++seq); pending.set(id,{resolve,reject});
+    setTimeout(()=>{if(pending.delete(id))reject(Error('Timeout'))},60000);
+    AndroidBridge.fetchApi(apiURL(extra),id);
+   });
+   if(data.user_info&&Number(data.user_info.auth)===0)throw Error('Invalid username or password');
+   return data;
+  };
+  playStream=url=>AndroidBridge.openPlayer(url,$('detailTitle').textContent);
+ }
+ const nodes='button,input,select,a[href],.card';
+ const mark=()=>document.querySelectorAll('.card').forEach(c=>c.tabIndex=0);
+ new MutationObserver(mark).observe(document.body,{childList:true,subtree:true});
+ docu
