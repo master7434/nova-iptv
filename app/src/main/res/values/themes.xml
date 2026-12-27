@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.NOVA" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/bg_dark</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+    <style name="Theme.NOVA.Fullscreen" parent="Theme.NOVA">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <color name="bg_dark">#FF0A0E1A</color>
+    <color name="accent">#FF00D4FF</color>
+    <color name="text_light">#FFFFFFFF</color>
+</resources>
