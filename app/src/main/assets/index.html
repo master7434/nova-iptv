@@ -41,7 +41,7 @@ let seq=0, tab='live', creds={};
 window.__novaApiResponse=(id,r)=>{
   const p=pending.get(id); if(!p)return; pending.delete(id);
   if(!r.ok)return p.reject(new Error(r.error));
-  try{p.resolve(JSON.parse(r.data))}catch(e){p.reject(new Error('Invalid JSON'))}
+  try{p.resolve(JSON.parse(r.data))}catch(e){p.reject(new Error('Invalid JSON: '+(r.data.slice(0,120)||'EMPTY')))}
 };
 function api(action,extra){
   let url=creds.server+'/player_api.php?username='+encodeURIComponent(creds.user)+'&password='+encodeURIComponent(creds.pass);
