@@ -4,51 +4,106 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#0a0e1a;color:#fff;font-family:Roboto,sans-serif;padding:20px}
-h1{color:#00d4ff;text-align:center;margin-bottom:16px}
+h1{color:#00d4ff;text-align:center;margin-bottom:16px;font-size:24px}
 .panel{max-width:900px;margin:0 auto 20px;background:#141a2a;padding:20px;border-radius:12px}
-input,button,select{font-size:16px;padding:12px;border-radius:8px;border:1px solid #2a3348;background:#0a0e1a;color:#fff;width:100%;margin-bottom:12px}
+input,button,select{font-size:16px;padding:12px 16px;border-radius:8px;border:1px solid #2a3348;background:#0a0e1a;color:#fff;width:100%;margin-bottom:12px}
 button{background:#00d4ff;color:#0a0e1a;font-weight:bold}
+button:disabled{opacity:.5}
 input:focus,button:focus,select:focus{outline:2px solid #fff}
+.row{display:flex;gap:12px}
+.tab{background:#1a2233;color:#fff}.tab.on{background:#00d4ff;color:#0a0e1a}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-.channel{background:#1a2233;padding:12px;border-radius:8px;text-align:center;word-break:break-word}
-.channel:focus,.channel:hover{background:#00d4ff;color:#0a0e1a}
-#status{text-align:center}.hidden{display:none}
+.item{background:#1a2233;padding:12px;border-radius:8px;text-align:center;word-break:break-word}
+.item:focus,.item:hover{background:#00d4ff;color:#0a0e1a}
+#status{text-align:center;font-size:14px}.hidden{display:none!important}
 </style></head><body>
 <h1>NOVA IPTV</h1>
 <div class="panel">
 <input id="server" placeholder="Server URL: http://host:port">
-<input id="user" placeholder="Username">
-<input id="pass" type="password" placeholder="Password">
-<button id="connect">Connect &amp; Load Channels</button>
+<div class="row"><input id="user" placeholder="Username"><input id="pass" type="password" placeholder="Password"></div>
+<button id="connect">Connect &amp; Load</button>
 <div id="status"></div>
 </div>
-<div class="panel hidden" id="content"><select id="cat"></select><div id="list" class="grid"></div></div>
+<div class="panel hidden" id="content">
+<div class="row">
+<button class="tab on" data-t="live">Live TV</button>
+<button class="tab" data-t="movie">Movies</button>
+<button class="tab" data-t="series">Series</button>
+</div>
+<div class="row"><select id="cat"></select><button id="refresh">Refresh</button></div>
+<button id="back" class="hidden">← Series list</button>
+<div id="list" class="grid"></div>
+</div>
 <script>
-const $=id=>document.getElementById(id), pending=new Map();
-let seq=0, streams=[], creds={};
+const $=id=>document.getElementById(id), pending=new Map(), cache={};
+const actions={live:['get_live_categories','get_live_streams'],movie:['get_vod_categories','get_vod_streams'],series:['get_series_categories','get_series']};
+let seq=0, tab='live', creds={};
 window.__novaApiResponse=(id,r)=>{
   const p=pending.get(id); if(!p)return; pending.delete(id);
   if(!r.ok)return p.reject(new Error(r.error));
   try{p.resolve(JSON.parse(r.data))}catch(e){p.reject(new Error('Invalid JSON'))}
 };
-function api(action){
+function api(action,extra){
   let url=creds.server+'/player_api.php?username='+encodeURIComponent(creds.user)+'&password='+encodeURIComponent(creds.pass);
   if(action)url+='&action='+action;
+  url+=extra||'';
   return new Promise((resolve,reject)=>{
     const id=String(++seq); pending.set(id,{resolve,reject});
-    setTimeout(()=>{if(pending.delete(id))reject(new Error('Timeout'))},45000);
+    setTimeout(()=>{if(pending.delete(id))reject(new Error('Timeout'))},60000);
     AndroidBridge.fetchApi(url,id);
   });
 }
-function render(cat){
-  $('list').textContent='';
-  streams.filter(s=>cat==='all'||String(s.category_id)===cat).forEach(ch=>{
-    const d=document.createElement('div');
-    d.className='channel'; d.tabIndex=0; d.textContent=ch.name||ch.stream_id;
-    d.onclick=()=>AndroidBridge.openPlayer(creds.server+'/live/'+encodeURIComponent(creds.user)+'/'+encodeURIComponent(creds.pass)+'/'+ch.stream_id+'.'+(ch.container_extension||'m3u8'), ch.name||'');
-    d.onkeydown=e=>{if(e.key==='Enter')d.click()};
-    $('list').appendChild(d);
+function play(kind,id,ext,name){
+  AndroidBridge.openPlayer(creds.server+'/'+kind+'/'+encodeURIComponent(creds.user)+'/'+encodeURIComponent(creds.pass)+'/'+id+'.'+ext, name);
+}
+function item(name,action){
+  const d=document.createElement('div');
+  d.className='item'; d.tabIndex=0; d.textContent=name;
+  d.onclick=action; d.onkeydown=e=>{if(e.key==='Enter')action()};
+  $('list').appendChild(d);
+}
+function render(){
+  const data=cache[tab], cat=$('cat').value;
+  $('list').textContent=''; $('back').classList.add('hidden');
+  if(!data)return;
+  data.items.filter(s=>cat==='all'||String(s.category_id)===cat).forEach(s=>{
+    const name=s.name||'No name';
+    item(name,()=>{
+      if(tab==='live')play('live',s.stream_id,'ts',name);
+      else if(tab==='movie')play('movie',s.stream_id,s.container_extension||'mp4',name);
+      else openSeries(s.series_id);
+    });
   });
+}
+async function openSeries(id){
+  $('status').textContent='Loading episodes...';
+  try{
+    const info=await api('get_series_info','&series_id='+id);
+    if(tab!=='series')return;
+    $('list').textContent=''; $('back').classList.remove('hidden');
+    Object.values(info.episodes||{}).forEach(season=>season.forEach(e=>{
+      const name='S'+e.season+' E'+e.episode_num+' - '+(e.title||'');
+      item(name,()=>play('series',e.id,e.container_extension||'mp4',name));
+    }));
+    $('status').textContent='';
+  }catch(e){$('status').textContent='Error: '+e.message}
+}
+async function load(t){
+  tab=t;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  $('list').textContent=''; $('cat').textContent=''; $('back').classList.add('hidden');
+  try{
+    if(!cache[t]){
+      $('status').textContent='Loading...';
+      const cats=await api(actions[t][0]), items=await api(actions[t][1]);
+      cache[t]={cats:Array.isArray(cats)?cats:[],items:Array.isArray(items)?items:[]};
+    }
+    if(tab!==t)return;
+    $('cat').textContent='';
+    $('cat').add(new Option('All Categories ('+cache[t].items.length+')','all'));
+    cache[t].cats.forEach(c=>$('cat').add(new Option(c.category_name,c.category_id)));
+    render(); $('status').textContent='Loaded '+cache[t].items.length+' ✓';
+  }catch(e){$('status').textContent='Error: '+e.message}
 }
 $('connect').onclick=async()=>{
   creds={server:$('server').value.trim().replace(/\/+$/,''),user:$('user').value.trim(),pass:$('pass').value.trim()};
@@ -59,16 +114,16 @@ $('connect').onclick=async()=>{
     const auth=await api('');
     const st=auth.user_info&&auth.user_info.status;
     if(st!=='Active'&&st!=='Trial')throw new Error('Account status: '+st);
-    const cats=await api('get_live_categories');
-    streams=await api('get_live_streams');
-    $('cat').textContent='';
-    $('cat').add(new Option('All Categories','all'));
-    cats.forEach(c=>$('cat').add(new Option(c.category_name,c.category_id)));
-    render('all'); $('content').classList.remove('hidden');
-    $('status').textContent='Loaded '+streams.length+' channels ✓';
+    Object.keys(cache).forEach(k=>delete cache[k]);
+    $('content').classList.remove('hidden');
+    await load('live');
   }catch(e){$('status').textContent='Error: '+e.message}
   $('connect').disabled=false;
 };
-$('cat').onchange=e=>render(e.target.value);
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>load(b.dataset.t));
+$('cat').onchange=render;
+$('back').onclick=render;
+$('refresh').onclick=()=>{delete cache[tab];load(tab)};
 try{const c=JSON.parse(localStorage.getItem('nova_creds'));if(c){$('server').value=c.server;$('user').value=c.user;$('pass').value=c.pass}}catch(e){}
-</script></body></html>
+</script>
+</body></html>
